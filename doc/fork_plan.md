@@ -66,14 +66,14 @@ Owner decision 2026-12-10: keep upstream's major and minor version and count for
 
 ## 5. Change 2: capability bits and a fork marker in the info reply
 
-The info reply (opcode 0, `hid_task.c`) fills bytes 0 to 18 (host numbering, report ID at 0): status, version, hardware revision 24, UUID, current profile, sleeping, RTC valid, UTC offset, time. Bytes 19 to 63 are zero on stock firmware.
+The info reply (opcode 0, `hid_task.c`) fills bytes 0 to 19 as the host sees them, with the report ID at 0: status 2, version 3 to 5, hardware revision 24 at 6, UUID 7 to 10, current profile 11, sleeping 12, RTC valid 13, UTC offset 14 and 15, time 16 to 19. The firmware's own comment and `hid_tx_buf` indexes count one lower (no report ID), so host byte 20 is `hid_tx_buf[19]`. Bytes 20 to 63 are zero on stock firmware.
 
-Proposal:
+Proposal, shared with the 2020 fork ([msetsma/duckyPad `firmware/fork_plan.md`](https://github.com/msetsma/duckyPad/blob/master/firmware/fork_plan.md)), host byte numbers:
 
 | Byte | Meaning |
 |---|---|
-| 19 | Capability bits. Bit 0: HID file opcodes (change 3). Bit 1: `RELOAD_PROFILES` (change 4). Bit 2: unattended install (change 1). Bit 3: SD listing with MD5 (change 5). Other bits 0. |
-| 20 | Fork API version, 1 for the first fork build that sets byte 19. 0 on stock firmware. |
+| 20 | Capability bits. Bit 0: HID file opcodes (change 3). Bit 1: `RELOAD_PROFILES` (change 4). Bit 2: unattended install (change 1). Bit 3: SD listing with MD5 (change 5). Bit 4: LED control (section 9). Bit 5: run a key's macro (section 9). Other bits 0. |
+| 21 | Fork API version, 1 for the first fork build that sets byte 20. 0 on stock firmware. |
 
 Stock firmware answers 0 in both, so the Configurator keeps today's USB storage path for it. Pick the layout before change 3 ships, since the app's detection depends on it.
 
@@ -119,7 +119,7 @@ Asks from the Configurator's F3 row (a Claude Code hook lights or flashes a key 
 
 - An LED command that stays until cleared (or for a given time), per key, and a blink pattern.
 - A "run the macro of key N in the current profile" command, refused while another runs.
-- The 2020 lives in another repo (`dekuNukem/duckyPad`) and needs its own fork; it is out of scope here.
+- The 2020's side is in its own fork: [msetsma/duckyPad `firmware/fork_plan.md`](https://github.com/msetsma/duckyPad/blob/master/firmware/fork_plan.md). Use the same opcodes and layouts on both pads.
 
 ## 10. Notes from reading the stock source
 
