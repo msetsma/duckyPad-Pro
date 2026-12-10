@@ -174,8 +174,37 @@ uint8_t update_firmware(const char* file_path)
   return 0;
 }
 
+#define FW_AUTO_FLAG_PATH "/sdcard/DPP_FW_AUTO"
+#define FW_AUTO_NOTICE_MS 3000
+
+/*
+  Fork change (msetsma, F17): a host that writes the firmware file can also
+  write the empty file DPP_FW_AUTO at the card root. Then this boot installs
+  without the key press: USB is not up yet at this point, so the host cannot
+  send one. The flag is deleted before anything else, so it covers one boot only.
+  Returns 1 when the flag was there.
+*/
+static uint8_t take_fw_auto_flag(void)
+{
+  FILE *flag = fopen(FW_AUTO_FLAG_PATH, "rb");
+  if(flag == NULL)
+    return 0;
+  fclose(flag);
+  unlink(FW_AUTO_FLAG_PATH);
+  return 1;
+}
+
+static void wait_key_or_auto(uint8_t is_auto)
+{
+  if(is_auto)
+    delay_ms(FW_AUTO_NOTICE_MS);
+  else
+    block_until_anykey(SW_EVENT_SHORT_PRESS);
+}
+
 void fw_update_check(void)
 {
+  uint8_t is_auto = take_fw_auto_flag();
   if(find_firmware_file(filename_buf, FILENAME_BUFSIZE) == 0)
     return;
   
@@ -188,14 +217,16 @@ void fw_update_check(void)
   {
     neopixel_fill(128, 0, 0);
     draw_fw_crc_error(filename_buf);
-    block_until_anykey(SW_EVENT_SHORT_PRESS);
+    wait_key_or_auto(is_auto);
+    if(is_auto)
+      unlink(filename_buf); // no one at the pad: never stop the next boot at this prompt
     goto_profile(current_profile_number);
     return;
   }
 
   neopixel_fill(64, 64, 64);
   draw_fw_update_ask(filename_buf);
-  block_until_anykey(SW_EVENT_SHORT_PRESS);
+  wait_key_or_auto(is_auto);
 
   oled_say("Updating...");
 
