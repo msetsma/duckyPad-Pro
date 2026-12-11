@@ -12,8 +12,8 @@ This is fork `msetsma/duckyPad-Pro` (ESP32-S3, ESP-IDF). The plan for every fork
 
 ## Version and build
 
-- Version (owner decision 2026-12-10, fork_plan section 3): keep upstream's major.minor; count fork builds in `fw_version_patch` (`firmware/dpp_fw/main/main.c`) from 101. Never add a suffix: the version is three bytes on the wire.
-- Bump `fw_version_patch` for every fork build that ships. The Configurator's firmware window (`fw_window.FW_WINDOWS`) must accept the new version; change it there if not.
+- Version (owner decision 2026-12-10, revised; fork_plan section 3): the fork numbers its own versions and does not follow upstream's. The first build that sets the fork API byte (host byte 21) is 1.0.0. Never add a suffix: the version is three bytes on the wire (`fw_version_*` in `firmware/dpp_fw/main/main.c`).
+- Bump the patch for every fork build that ships, the minor for a new capability bit, the major only with a new fork API version. The Configurator tells a fork build by byte 21, not by its version (`fw_window.check_device`), so its window (`fw_window.FW_WINDOWS`) does not apply to it. A build that leaves byte 21 at 0 must keep a version inside that window (3.0.0 to 3.10.0). Raising byte 21 needs a Configurator PR that raises `fw_window.FORK_API_MAX`.
 - Build with `espressif/idf:v5.3` as fork_plan section 2 says. Name the image `DPP_FW_<major>.<minor>.<patch>_<crc32>.bin`, as `firmware/make_fw.py` does.
 
 ## Contracts with other repos
