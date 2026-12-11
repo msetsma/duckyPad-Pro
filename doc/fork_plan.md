@@ -31,7 +31,7 @@ Of a 20 s run, about 13 s is the wait for the USB drive after the restart into s
 - **File name:** the pad installs only `DPP_FW_<major>.<minor>.<patch>_<crc32>.bin`, where `<crc32>` is the zlib CRC32 of the whole file in lowercase hex without leading zeros (upstream's `firmware/make_fw.py` does this). For example:
 
   ```
-  python -c "import zlib,sys; b=open(sys.argv[1],'rb').read(); print('DPP_FW_3.3.101_%x.bin' % zlib.crc32(b))" build/tusb_hid.bin
+  python -c "import zlib,sys; b=open(sys.argv[1],'rb').read(); print('DPP_FW_1.0.0_%x.bin' % zlib.crc32(b))" build/tusb_hid.bin
   ```
 
 - **Check before flashing:** from the Configurator's `src`, `uv run python -m dpconfig.entrypoints.cli flash --file <path>/DPP_FW_<v>_<crc>.bin --to-card <empty folder> --dry-run --yes` runs every image check (size, ESP32-S3 header, app description, CRC in the name) and writes nothing.
@@ -40,14 +40,14 @@ Of a 20 s run, about 13 s is the wait for the USB drive after the restart into s
 
 ## 3. Version scheme
 
-Owner decision 2026-12-10: keep upstream's major and minor version and count fork builds in the patch number from 101 (`fw_version_patch` in `main/main.c`).
+Owner decision 2026-12-10 (revised the same day): the fork numbers its builds on its own; it does not follow upstream's version. The first plan (upstream's major and minor, the patch from 101) is dropped. The Configurator tells a fork build by the info reply's fork API byte (host byte 21, section 5), not by its version ([msetsma/duckyPad-Configurator#191](https://github.com/msetsma/duckyPad-Configurator/pull/191), B187).
 
-- The first fork build is **3.3.101**, then 3.3.102 and so on. The count never resets. After a rebase onto an upstream 3.4.x the fork goes on as 3.4.101.
-- The firmware stores the version as three bytes (0 to 255 each), so a suffix such as `-fork.1` is impossible. A patch of 101 or more marks a fork build, since upstream's patch numbers are small.
-- Each build has a new version, so after a flash the info reply proves which build runs.
-- 3.3.101 lies inside the Configurator's firmware window for the Pro (3.0.0 to 3.10.0), so the app accepts it with no change.
-- Side effects: the Configurator's update check sees 3.3.101 as newer than an upstream 3.3.6, so it offers no upstream update while a fork build runs. Going back to upstream firmware asks "Older firmware" in `flash` (`--yes` accepts).
-- Change 2 adds a fork marker to the info reply, so the patch number then only has to count builds.
+- The firmware stores the version as three bytes (`fw_version_major`, `_minor`, `_patch` in `main/main.c`, 0 to 255 each), so a suffix such as `-fork.1` is impossible.
+- Proposal: the fork's own version starts at **1.0.0** with the first build that sets byte 21. Bump the patch for every build that ships, so after a flash the info reply proves which build runs; the minor for a new capability bit; the major only with a new fork API version (byte 21). The count never resets and does not follow upstream rebases. The same scheme as the 2020 fork, counted separately.
+- **Order:** the fork's own numbers start only in the build that sets byte 21 to 1. The Configurator checks a pad with byte 21 = 0 against the stock window (3.0.0 to 3.10.0), so a build without the marker must keep a version inside it (for example the stock 3.3.5, or 3.3.101 for a test build).
+- The Configurator accepts any fork version with fork API 1 to its `FORK_API_MAX` (1), and asks for an app update above it. Raise byte 21 only for a change the app must know about, together with a Configurator PR that raises `FORK_API_MAX`.
+- Side effects: the Configurator's firmware update check does not compare a fork build with upstream's releases (the label shows "Firmware: Unknown"). `flash` cannot tell a fork file from its name before it installs, so a local fork file outside the stock window gets one more question (`--yes` accepts); after the restart byte 21 decides. Going back to upstream compares the versions as usual.
+- The pad's screen shows the version as `FW V1.0.0`, the same way as upstream's.
 
 ## 4. Change 1: install a firmware file without the key press
 
